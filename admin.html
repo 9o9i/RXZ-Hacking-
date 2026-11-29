@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>لوحة الادمن — RXZ COMMENTY</title>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;900&family=Orbitron:wght@600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+<link rel="stylesheet" href="styles.css">
+<style>
+.wrap{max-width:900px;margin:0 auto;padding:30px 5vw 80px}
+.login{max-width:380px;margin:12vh auto;padding:30px}
+.login h1{font-family:Orbitron;font-size:20px;text-align:center;margin-bottom:20px;letter-spacing:2px}
+label{display:block;font-size:13px;color:var(--muted);margin:12px 0 6px}
+input,textarea,select{width:100%;padding:11px 13px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--text);font:inherit}
+input:focus,textarea:focus,select:focus{outline:none;border-color:var(--violet)}
+textarea{min-height:70px;resize:vertical}
+.err{color:var(--no);font-size:14px;margin-top:10px;min-height:20px}
+.box{padding:20px;margin-bottom:16px}
+.box h2{font-size:18px;color:var(--violet);margin-bottom:6px;display:flex;align-items:center;gap:8px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.item{border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:12px;background:var(--bg)}
+.item-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.sm{padding:7px 12px;font-size:13px;border-radius:10px}
+.del{background:rgba(255,107,138,.1);color:var(--no);border:1px solid rgba(255,107,138,.3)}
+.lrow{display:grid;grid-template-columns:1fr 2fr auto auto;gap:6px;margin-top:6px;align-items:center}
+.bar{position:sticky;bottom:0;display:flex;gap:10px;flex-wrap:wrap;padding:14px;background:rgba(7,6,11,.9);backdrop-filter:blur(10px);border-top:1px solid var(--line);justify-content:center}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.tabs button{background:var(--bg);border:1px solid var(--line);color:var(--muted);padding:8px 14px;border-radius:999px;font:inherit;cursor:pointer}
+.tabs button.on{color:var(--violet);border-color:var(--violet)}
+.hint{color:var(--muted);font-size:13px}
+@media(max-width:600px){.row{grid-template-columns:1fr}.lrow{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<div class="bg-glow"></div>
+<div id="root"></div>
+<script src="data.js"></script>
+<script>
+/* ===== بيانات الدخول: مخزنة كـ SHA-256 (البريد|كلمة السر) — ما تنكتب كلمة السر هنا ===== */
+const ADMIN_HASH = "3bf65ddce46b745c895dfdda8dd32a913f84cbc0b6a75bbe0ff88a4edfc9b9e6";
+const MAX_TRIES = 5, LOCK_MIN = 15;
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function sha(t){ const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join(''); }
+let D = JSON.parse(localStorage.getItem('rxz_draft') || 'null') || structuredClone(window.RXZ_DEFAULT);
+let tab = 'general';
+
+function loginView(){
+  $('#root').innerHTML = `<form class="card login" id="lf">
+    <h1><i class="fas fa-shield-halved" style="color:var(--violet)"></i> ADMIN</h1>
+    <label for="em">البريد</label><input id="em" type="email" autocomplete="username" required>
+    <label for="pw">كلمة السر</label><input id="pw" type="password" autocomplete="current-password" required>
+    <button class="btn btn-primary" style="width:100%;margin-top:18px">دخول</button>
+    <div class="err" id="err"></div>
+    <p class="hint" style="text-align:center;margin-top:8px"><a href="index.html">← رجوع للموقع</a></p></form>`;
+  $('#lf').onsubmit = async e => {
+    e.preventDefault();
+    const lock = +localStorage.getItem('rxz_lock') || 0;
+    if (Date.now() < lock) { $('#err').textContent = `محظور مؤقتاً، حاول بعد ${Math.ceil((lock-Date.now())/60000)} دقيقة`; return; }
+    const h = await sha($('#em').value.trim().toLowerCase() + '|' + $('#pw').value);
+    if (h === ADMIN_HASH) { localStorage.removeItem('rxz_tries'); sessionStorage.setItem('rxz_auth', h); panel(); }
+    else {
+      const t = (+localStorage.getItem('rxz_tries') || 0) + 1; localStorage.setItem('rxz_tries', t);
+      if (t >= MAX_TRIES) { localStorage.setItem('rxz_lock', Date.now() + LOCK_MIN*60000); localStorage.removeItem('rxz_tries'); }
+      $('#err').textContent = 'البيانات غلط';
+    }
+  };
+}
+
+const inp = (path, val, ph='') => `<input data-p="${path}" value="${esc(val)}" placeholder="${esc(ph)}">`;
+
+function panel(){
+  if (sessionStorage.getItem('rxz_auth') !== ADMIN_HASH) return loginView();
+  const secs = Object.keys(D.sections);
+  $('#root').innerHTML = `<div class="wrap">
+    <div style="display:flex;justify-content:space-between;align-items:center"><h1 style="font-family:Orbitron;font-size:22px">لوحة الادمن</h1>
+    <button class="btn btn-ghost sm" onclick="sessionStorage.clear();loginView()"><i class="fas fa-right-from-bracket"></i> خروج</button></div>
+    <div class="tabs">
+      <button data-t="general">عام</button><button data-t="social">الحسابات</button><button data-t="install">التحميل</button>
+      ${secs.map(k=>`<button data-t="${k}">${esc(D.sections[k].title)}</button>`).join('')}
+    </div>
+    <div id="tabBody"></div></div>
+    <div class="bar">
+      <button class="btn btn-primary" onclick="save()"><i class="fas fa-floppy-disk"></i> حفظ ومعاينة</button>
+      <button class="btn btn-ghost" onclick="exportData()"><i class="fas fa-file-export"></i> تصدير data.js</button>
+      <button class="btn del" onclick="resetDraft()"><i class="fas fa-rotate-left"></i> تراجع</button>
+    </div>`;
+  document.querySelectorAll('.tabs button').forEach(b => { b.classList.toggle('on', b.dataset.t===tab); b.onclick = () => { collect(); tab = b.dataset.t; panel(); }; });
+  $('#tabBody').innerHTML = tab==='general' ? general() : tab==='social' ? social() : tab==='install' ? install() : sectionEd(tab);
+}
+
+function general(){ return `<div class="card box"><h2><i class="fas fa-pen"></i> معلومات الموقع</h2>
+  <label>اسم الموقع</label>${inp('siteName',D.siteName)}
+  <label>الوصف</label>${inp('tagline',D.tagline)}
+  <label>رابط الشعار (صورة)</label>${inp('logo',D.logo)}
+  <label>شريط الأخبار / التحديثات (فاضي = مخفي)</label>${inp('news',D.news)}</div>`; }
+
+function social(){ return `<div class="card box"><h2><i class="fas fa-share-nodes"></i> حسابات أسفل الموقع</h2>
+  ${D.socials.map((s,i)=>`<div class="item"><div class="row">
+    <div><label>النوع</label><select data-p="socials.${i}.type">${['tiktok','youtube','discord','instagram','snapchat','x','telegram','link'].map(t=>`<option ${t===s.type?'selected':''}>${t}</option>`).join('')}</select></div>
+    <div><label>الاسم الظاهر</label>${inp(`socials.${i}.name`,s.name)}</div></div>
+    <label>الرابط</label>${inp(`socials.${i}.url`,s.url,'https://')}
+    <button class="btn del sm" style="margin-top:10px" onclick="collect();D.socials.splice(${i},1);panel()">حذف</button></div>`).join('')}
+  <button class="btn btn-ghost sm" style="margin-top:12px" onclick="collect();D.socials.push({type:'tiktok',name:'حساب جديد',url:''});panel()">+ إضافة حساب</button></div>`; }
+
+function install(){ return `<div class="card box"><h2><i class="fa-brands fa-apple"></i> تحميل الموقع للايفون (ضغطة وحدة)</h2>
+  <p class="hint">اكتب رابط موقعك المنشور واضغط إنشاء، بينزل ملف RXZ.mobileconfig — ارفعه جنب index.html. لما أحد يضغط الزر بالايفون ينضاف الموقع كأيقونة.</p>
+  <label>رابط موقعك</label><input id="siteUrl" placeholder="https://username.github.io/RXZ/" value="${esc(localStorage.getItem('rxz_url')||'')}">
+  <button class="btn btn-primary sm" style="margin-top:10px" onclick="makeProfile()">إنشاء ملف الايفون</button>
+  <label>اسم ملف الايفون في الموقع</label>${inp('iosProfile',D.iosProfile,'RXZ.mobileconfig')}</div>
+  <div class="card box"><h2><i class="fa-brands fa-android"></i> ملف الاندرويد</h2>
+  <p class="hint">حط رابط ملف APK (مثلاً من ميديافاير). إذا تركته فاضي، الزر يثبت الموقع كتطبيق من المتصفح ويتحدث تلقائي.</p>
+  <label>رابط APK</label>${inp('androidApk',D.androidApk,'https://')}</div>`; }
+
+function sectionEd(k){ const s = D.sections[k]; return `<div class="card box">
+  <h2><i class="fas fa-layer-group"></i> قسم ${esc(s.title)}</h2>
+  <label>اسم القسم</label>${inp(`sections.${k}.title`,s.title)}
+  ${s.items.map((it,i)=>`<div class="item">
+    <div class="item-head"><strong>${esc(it.name)}</strong><button class="btn del sm" onclick="collect();D.sections['${k}'].items.splice(${i},1);panel()">حذف</button></div>
+    <div class="row"><div><label>الاسم</label>${inp(`sections.${k}.items.${i}.name`,it.name)}</div>
+    <div><label>النسخة / التحديث</label>${inp(`sections.${k}.items.${i}.version`,it.version,'مثلاً 2.750')}</div></div>
+    <label>رابط الصورة</label>${inp(`sections.${k}.items.${i}.img`,it.img)}
+    <label>المميزات (كل سطر ميزة)</label><textarea data-p="sections.${k}.items.${i}.features" data-lines>${esc((it.features||[]).join('\n'))}</textarea>
+    <label>روابط التحميل</label>
+    ${(it.links||[]).map((l,j)=>`<div class="lrow">${inp(`sections.${k}.items.${i}.links.${j}.label`,l.label,'اسم الزر')}${inp(`sections.${k}.items.${i}.links.${j}.url`,l.url,'الرابط')}
+      <select data-p="sections.${k}.items.${i}.links.${j}.ok" data-bool><option value="1" ${l.ok?'selected':''}>يعمل</option><option value="0" ${!l.ok?'selected':''}>لا يعمل</option></select>
+      <button class="btn del sm" onclick="collect();D.sections['${k}'].items[${i}].links.splice(${j},1);panel()">✕</button></div>`).join('')}
+    <button class="btn btn-ghost sm" style="margin-top:8px" onclick="collect();D.sections['${k}'].items[${i}].links.push({label:'Install',url:'',ok:true});panel()">+ رابط</button>
+  </div>`).join('')}
+  <button class="btn btn-ghost sm" style="margin-top:12px" onclick="collect();D.sections['${k}'].items.push({name:'تطبيق جديد',img:'logo.png',version:'',features:[],links:[]});panel()">+ إضافة تطبيق</button>
+  <label style="margin-top:18px">طريقة التحميل (كل سطر خطوة)</label><textarea data-p="sections.${k}.guide" data-lines>${esc((s.guide||[]).join('\n'))}</textarea></div>`; }
+
+function collect(){
+  document.querySelectorAll('[data-p]').forEach(el => {
+    const parts = el.dataset.p.split('.'); let o = D;
+    for (let i=0;i<parts.length-1;i++) o = o[parts[i]];
+    let v = el.value;
+    if ('lines' in el.dataset) v = v.split('\n').map(x=>x.trim()).filter(Boolean);
+    if ('bool' in el.dataset) v = v === '1';
+    o[parts.at(-1)] = v;
+  });
+}
+function save(){ collect(); localStorage.setItem('rxz_draft', JSON.stringify(D)); window.open('index.html','_blank'); }
+function resetDraft(){ if(confirm('ترجع للبيانات الأصلية في data.js؟')){ localStorage.removeItem('rxz_draft'); D = structuredClone(window.RXZ_DEFAULT); panel(); } }
+function download(name, text, type){ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([text],{type})); a.download=name; a.click(); }
+function exportData(){ collect(); localStorage.setItem('rxz_draft', JSON.stringify(D));
+  download('data.js', '/* بيانات الموقع — صدرت من لوحة الادمن */\nwindow.RXZ_DEFAULT = ' + JSON.stringify(D, null, 2) + ';\n', 'text/javascript');
+  alert('ارفع data.js مكان القديم عشان التعديل يظهر لكل الناس.'); }
+function uuid(){ return crypto.randomUUID().toUpperCase(); }
+function makeProfile(){
+  collect(); const url = $('#siteUrl').value.trim();
+  if (!/^https:\/\//.test(url)) { alert('اكتب رابط يبدأ بـ https://'); return; }
+  localStorage.setItem('rxz_url', url);
+  const x = s => s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>PayloadContent</key><array><dict>
+<key>FullScreen</key><true/><key>IsRemovable</key><true/>
+<key>Label</key><string>${x(D.siteName)}</string>
+<key>URL</key><string>${x(url)}</string>
+<key>PayloadType</key><string>com.apple.webClip.managed</string>
+<key>PayloadVersion</key><integer>1</integer>
+<key>PayloadIdentifier</key><string>com.rxz.webclip</string>
+<key>PayloadUUID</key><string>${uuid()}</string>
+</dict></array>
+<key>PayloadDisplayName</key><string>${x(D.siteName)}</string>
+<key>PayloadIdentifier</key><string>com.rxz.profile</string>
+<key>PayloadType</key><string>Configuration</string>
+<key>PayloadUUID</key><string>${uuid()}</string>
+<key>PayloadVersion</key><integer>1</integer>
+</dict></plist>`;
+  download('RXZ.mobileconfig', xml, 'application/x-apple-aspen-config');
+}
+panel();
+</script>
+</body>
+</html>

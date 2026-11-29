@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>RXZ COMMENTY</title>
+<meta name="theme-color" content="#07060b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="RXZ">
+<link rel="apple-touch-icon" href="logo.png">
+<link rel="icon" href="logo.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;900&family=Orbitron:wght@600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="bg-glow"></div>
+
+<header class="topbar">
+  <a class="brand" href="#home"><img id="brandLogo" src="logo.png" alt=""><span id="brandName">RXZ COMMENTY</span></a>
+  <nav id="nav"></nav>
+  <button class="menu-btn" onclick="document.body.classList.toggle('nav-open')" aria-label="القائمة"><i class="fas fa-bars"></i></button>
+</header>
+
+<main id="app"></main>
+
+<footer class="footer">
+  <div class="socials" id="socials"></div>
+  <p>جميع الحقوق محفوظة © <span id="year"></span> <span class="fname">RXZ COMMENTY</span></p>
+  <a class="admin-link" href="admin.html"><i class="fas fa-lock"></i></a>
+</footer>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
